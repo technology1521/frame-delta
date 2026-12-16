@@ -6,11 +6,11 @@
 
 ### 船晚点了，你该去哪个码头？
 
-[![渡轮的时间、天气、状态和码头编号在两帧之间切换](docs/ferry.gif)](docs/ferry.gif)
+[![渡轮的时间、天气、状态和码头编号在两帧之间切换](docs/ferry.gif)](https://technology1521.github.io/zh/notes/ferry-changes/)
 
-[下载原图](examples/ferry-before.png) · [下载新图](examples/ferry-after.png) · [用浏览器试一试](https://technology1521.github.io/frame-delta/#zh)
+[先自己找四处变化](https://technology1521.github.io/zh/notes/ferry-changes/) · [直接对比这两张船票](https://technology1521.github.io/frame-delta/#ferry-zh) · [原图](examples/ferry-before.png) · [新图](examples/ferry-after.png)
 
-码头从 **03 变为 04**，在 32 万个像素里只改了 **246 个**。把两张 PNG 一起拖进工具，点第 **4** 个变化区域，再点「预览对比 GIF」。两帧会并排显示，检查周围的内容后，可以播放或下载动图。
+码头从 **03 变为 04**，在 32 万个像素里只改了 **246 个**。打开上面的对比链接，点第 **4** 个变化区域，再点「预览对比 GIF」。两帧会并排显示，检查周围的内容后，可以播放或下载动图。
 
 解压源码后，也可以用 Node.js 20 或更高版本运行下面的命令，截取同一区域。
 
@@ -64,6 +64,18 @@ node -e "const p=require('node:child_process').spawnSync(process.execPath,['cli.
 </details>
 
 ## 在持续集成中限制变化像素数
+
+**[离线复现 719 和 720 的差别](https://technology1521.github.io/frame-delta/docs/frame-delta-ci-b5f712e.zip)** · [SHA-256](docs/frame-delta-ci-b5f712e.sha256) · 31 KiB。解压后进入 `frame-delta-ci` 目录，运行 `node verify.cjs`。程序会核对 [v1.2.0](https://github.com/technology1521/frame-delta/tree/b5f712ed5e003e4b2e779a69b7af4337fea76075) 的原始文件，做三次比对。三次的结果都符合预期，验收程序才返回 0。
+
+在色差阈值为 5 时，同样的 720 个变化像素，限额设为 719 就超标，设为 720 刚好通过。两次都会保存 `summary.md` 和 `outline.png`。在解压后的示例目录下，用下面的命令检查自己的两张截图，每次都指定一个新目录。
+
+```sh
+node compare.cjs baseline.png actual.png "results/run 01" --threshold 5 --max-changed 720
+```
+
+构建失败时也要把报告和轮廓图一起保留。按实际界面设定限额。例如船票如果只有码头编号变化，720 个像素的限额就会放过这次改动。
+
+### 直接使用源码中的命令行工具
 
 让测试工具生成与 `baseline.png` 尺寸相同的 `actual.png`，再把下面的命令作为单独一步执行。每次运行都要使用新的输出路径。
 

@@ -6,11 +6,11 @@ Find a tiny UI change in two screenshots. Compare pixels locally, ignore a live 
 
 ### The ferry is late. Which pier should you go to?
 
-[![The sailing time, weather, status and pier number change on a ferry ticket](docs/ferry.gif)](docs/ferry.gif)
+[![The sailing time, weather, status and pier number change on a ferry ticket](docs/ferry.gif)](https://technology1521.github.io/notes/ferry-changes/)
 
-[Before PNG](examples/ferry-before.png) · [After PNG](examples/ferry-after.png) · [Try both in the browser](https://technology1521.github.io/frame-delta/#en)
+[Find the four changes](https://technology1521.github.io/notes/ferry-changes/) · [Compare these tickets](https://technology1521.github.io/frame-delta/#ferry) · [Before PNG](examples/ferry-before.png) · [After PNG](examples/ferry-after.png)
 
-Pier **03 → 04** accounts for only **246 of 320,000 pixels**. Drag both PNGs into Frame Delta, pick region **4**, then **Review A/B GIF**. Check the two stills and nearby content. Play the loop if you like, then download it.
+Pier **03 → 04** accounts for only **246 of 320,000 pixels**. Open the comparison above, select region **4**, then **Review A/B GIF**. Check both stills and the surrounding content before playing or saving the loop.
 
 To reproduce the crop with Node.js 20+ from the source folder, run
 
@@ -64,6 +64,18 @@ node -e "const p=require('node:child_process').spawnSync(process.execPath,['cli.
 </details>
 
 ## Use a pixel budget in CI
+
+**[Run the 719 vs. 720 test offline](https://technology1521.github.io/frame-delta/docs/frame-delta-ci-b5f712e.zip)** · [SHA-256](docs/frame-delta-ci-b5f712e.sha256) · 31 KiB. Extract the ZIP, open the `frame-delta-ci` folder and run `node verify.cjs`. It checks the original files from [v1.2.0](https://github.com/technology1521/frame-delta/tree/b5f712ed5e003e4b2e779a69b7af4337fea76075) and runs three comparisons. The verifier exits 0 when all three behave as expected.
+
+At threshold 5, the same 720 changed pixels fail a budget of 719 and pass a budget of 720. Both runs save `summary.md` and `outline.png`. To try your own images, run this from the extracted example folder with a new output directory.
+
+```sh
+node compare.cjs baseline.png actual.png "results/run 01" --threshold 5 --max-changed 720
+```
+
+Keep both files together on failed builds too. Choose a budget that fits your UI. A 720-pixel budget in the ferry example could miss the entire pier number change if that were the only difference.
+
+### Using the CLI from a source checkout
 
 After your test runner captures `actual.png` at the same size as `baseline.png`, run this as a separate step. Use a fresh output path for each run.
 

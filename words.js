@@ -4,6 +4,7 @@ window.DeltaWords = {
   exampleA:['Harbor pass · original','港口船票 · 初版'],exampleB:['Harbor pass · revised','港口船票 · 改版'],
   pick:['Choose an image','选择图片'],
   sample:['Load example','载入示例'],
+  ferryHelp:['Gull Island · Select the smallest change to check the pier number.','海鸥岛 · 选择最小的变化区域，查看码头编号。'],
   helper:['Drop two matching-size images or choose A and B. PNG, JPEG or WebP.','拖入两张同尺寸截图，或分别选择 A 和 B。支持 PNG、JPEG 和 WebP。'],
   pair:['Choose images','选择图片'],
   choose:['Choose the other image to start comparing.','再选择一张图片即可开始比较。'],

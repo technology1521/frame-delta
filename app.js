@@ -4,8 +4,12 @@
   const all = sel => Array.from(document.querySelectorAll(sel))
   const viewer = new DeltaViewer(addBox)
   const modes = all('[data-mode]')
-  let zh = location.hash==='#zh' || (location.hash!=='#en' && navigator.language.startsWith('zh'))
-  let images=[], names=[], demo=true, ignored=[], result=null
+  // Only use the two known fragments at startup. Changing a fragment later
+  // must not replace an active comparison or its GIF preview.
+  const entry = location.hash
+  let zh = entry==='#zh' || entry==='#ferry-zh' ||
+    (entry!=='#en' && entry!=='#ferry' && navigator.language.startsWith('zh'))
+  let images=[], names=[], demo='pass', ignored=[], result=null
   let ticket=0, nextSlot=0, pending=false, errorKey='', coordKey='', timer
   const t = word => DeltaWords[word][zh?1:0]
   const fmt = n => n.toLocaleString('en-US')
@@ -65,11 +69,12 @@
     if(ignored.length>1)list.append(button(t('clear'),()=>{ignored=[];compare()}))
   }
   function populate(){
-    $('helper').textContent=t(pending?'pending':'helper')
+    const showPier=demo==='ferry'&&!threshold()&&!ignored.length
+    $('helper').textContent=t(pending?'pending':showPier?'ferryHelp':'helper')
     $('helper').title=t('limits')
     for(const [i,field] of ['nameA','nameB'].entries()){
       const f=$(field)
-      f.textContent=demo?t(images[i]===DeltaSample.images[0]?'exampleA':'exampleB'):names[i]||t('pick')
+      f.textContent=demo==='pass'&&images[i]?t(images[i]===DeltaSample.images[0]?'exampleA':'exampleB'):names[i]||t('pick')
       f.title=images[i]?f.textContent+' · '+dims(images[i]):''
     }
     const missing=!images[0]||!images[1]
@@ -151,7 +156,7 @@
   function sample(){
     ++ticket
     pending=false
-    demo=true
+    demo='pass'
     names=[]
     images=DeltaSample.images.slice()
     ignored=[]
@@ -188,7 +193,7 @@
       canvas.width=0
     }
   }
-  async function open(files,slot=0){
+  async function open(files,slot=0,example=null){
     if(!files.length)return
     if(files.length>2)return error('few')
     const serial=++ticket
@@ -200,7 +205,7 @@
       const data=await Promise.all(files.map(readImage))
       if(ticket!==serial)return
       if(demo||files.length===2){images=[null,null];names=['','']}
-      demo=false
+      demo=example
       for(const [i,frame] of data.entries()){
         const pos=data.length===1?slot:i
         images[pos]=frame
@@ -386,6 +391,14 @@
       }catch{error('writeError')}
     }
   }
-  sample()
+  if(entry==='#ferry'||entry==='#ferry-zh'){
+    // Read the original embedded PNGs through the same loader and cancellation
+    // ticket as local files. The first user image replaces the entire demo.
+    const files=Array.from($('ferryImages').content.children,node=>{
+      const bytes=Uint8Array.from(atob(node.textContent),c=>c.charCodeAt(0))
+      return new File([bytes],node.dataset.name,{type:'image/png'})
+    })
+    open(files,0,'ferry')
+  }else sample()
   localize()
 })()
