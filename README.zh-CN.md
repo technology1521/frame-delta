@@ -110,4 +110,6 @@ node cli.cjs baseline.png actual.png --threshold 3 --max-changed 50 --diff outli
 
 运行 `node --test tests/delta.test.cjs tests/png.test.cjs tests/cli.test.cjs tests/flip.test.cjs tests/gif.test.cjs` 可检查对比算法、PNG 读写、GIF 导出和命令行工具。
 
+[用五个像素复现区域合并问题](CONTRIBUTING.zh-CN.md)，或[反馈对比结果异常](https://github.com/technology1521/frame-delta/issues/new?template=comparison.md)。只需写明数字和设置，私人截图可以留在本机。
+
 [MIT 许可证](LICENSE)

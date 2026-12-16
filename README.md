@@ -110,4 +110,6 @@ The CLI rejects animated, indexed, grayscale, 16-bit and color-key transparent P
 
 Run the engine, PNG, GIF and CLI tests with `node --test tests/delta.test.cjs tests/png.test.cjs tests/cli.test.cjs tests/flip.test.cjs tests/gif.test.cjs`.
 
+[Reproduce a difference with five pixels](CONTRIBUTING.md) or [report a mismatch](https://github.com/technology1521/frame-delta/issues/new?template=comparison.md). You can share the numbers and settings while keeping your images private.
+
 [MIT License](LICENSE)
