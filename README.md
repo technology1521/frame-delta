@@ -66,6 +66,8 @@ The ratio is `changed / compared`. Ignored pixels count toward neither number. T
 
 Reports list the 12 largest regions by changed pixel count. When JSON shows `truncated: true`, the totals still include every region.
 
+To repeat a comparison, copy the **CLI options** line from the Markdown report after the two PNG paths. Each `--ignore x,y,width,height` uses the top left of the image as the origin. JSON keeps every accepted rectangle in `ignore`. The separate `ignored` count includes overlapping pixels once. With no boxes, `ignore` is an empty array.
+
 | Input | Browser | CLI |
 | --- | --- | --- |
 | Format | PNG, JPEG, WebP | Non-interlaced 8-bit RGB or RGBA PNG |

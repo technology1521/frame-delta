@@ -39,6 +39,7 @@ async function run(){
   await p.goto(target+'#en')
   assert.equal(await q('regionCount').textContent(),'4')
   const first=await proof()
+  assert.deepEqual(first.ignore,[])
   assert.deepEqual(first.regions[3],{x:856,y:135,width:21,height:21,changed:441})
   const layouts=[[320,745],[390,844],[604,790],[768,984],[931,854],[1100,740],[1440,960]]
   for(const lang of ['en','zh-CN']){
@@ -75,6 +76,8 @@ async function run(){
   const partial=await proof()
   assert.equal(partial.changed,first.changed-441)
   assert.equal(partial.ignored,441)
+  assert.deepEqual(partial.ignore,[{x:856,y:135,width:21,height:21}])
+  assert.match((await take(p,'md')).toString(),/--threshold 0 --ignore 856,135,21,21/)
   assert.equal(partial.regions.length,3)
   await fillBox([856,135,21,21])
   assert.match(await q('coordError').innerText(),/already/)
@@ -84,6 +87,17 @@ async function run(){
   assert.match(await q('coordError').innerText(),/whole numbers/)
   await p.locator('#masks button').first().click()
   assert.deepEqual(await proof(),first)
+  const masks=[]
+  for(const [x,y] of [[0,0],[300,230]]){
+    await fillBox([x,y,10,10])
+    const snapshot=await proof()
+    assert.deepEqual(snapshot.ignore,[{x,y,width:10,height:10}])
+    assert((await take(p,'md')).toString().includes('--ignore '+[x,y,10,10].join(',')))
+    masks.push(snapshot)
+    await p.locator('#masks button').first().click()
+  }
+  assert.equal(masks[0].changed,masks[1].changed)
+  assert.notDeepEqual(masks[0],masks[1])
   await q('draw').click()
   const r=await q('screen').boundingBox()
   await p.mouse.move(r.x+r.width*.75,r.y+r.height*.15)

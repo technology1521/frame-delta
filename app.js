@@ -274,13 +274,16 @@
     setTimeout(()=>URL.revokeObjectURL(a.href),30000)
   }
   function snapshot(){
-    const {width,height,changed,compared,ignored,ratio,regions,truncated}=result
-    return {width,height,threshold:threshold(),changed,compared,ignored,ratio,regions,truncated}
+    const {width,height,changed,compared,ratio,regions,truncated}=result
+    const ignore=ignored.map(({x,y,width,height})=>({x,y,width,height}))
+    return {width,height,threshold:threshold(),changed,compared,ignored:result.ignored,ignore,ratio,regions,truncated}
   }
   function markdown(){
     const s=snapshot()
     const body=['## Frame Delta','','| '+t('sizes')+' |','| --- | ---: | ---: | ---: | ---: | ---: |',
       '| '+[dims(s),s.changed,s.compared,s.ignored,(s.ratio*100).toFixed(4)+'%',s.threshold].join(' | ')+' |']
+    const args=['--threshold '+s.threshold,...s.ignore.map(r=>'--ignore '+[r.x,r.y,r.width,r.height].join(','))]
+    body.push('',t('replay')+' `'+args.join(' ')+'`')
     if(s.regions.length){
       body.push('','| '+t('cols')+' |','| ---: | ---: | ---: | ---: | ---: | ---: |')
       s.regions.forEach((r,i)=>body.push('| '+[i+1,r.x,r.y,r.width,r.height,r.changed].join(' | ')+' |'))

@@ -44,6 +44,7 @@ test('strict threshold, white alpha compositing and exact budget independently a
   assert.equal(report.passed, false)
   assert.equal(report.changed, 2)
   assert.equal(report.compared, 24)
+  assert.deepEqual(report.ignore, [])
   assert.equal(report.ratio, 2 / 24)
   assert.deepEqual(report.regions, [{ x: 1, y: 1, width: 2, height: 1, changed: 2 }])
   assert.equal(Object.hasOwn(report, 'mask'), false)
@@ -58,9 +59,13 @@ test('overlapping ignores only count once and Markdown contains no input or outp
   const flags = ['--ignore', '1,0,1,2', '--ignore', '1,1,2,1']
   const summary = JSON.parse(compare(...flags, '--json').stdout)
   assert.deepEqual([summary.compared, summary.ignored, summary.changed], [21, 3, 0])
+  assert.deepEqual(summary.ignore, [{ x: 1, y: 0, width: 1, height: 2 }, { x: 1, y: 1, width: 2, height: 1 }])
   const result = compare(...flags, '--markdown', '--diff', 'private-diff.png')
   assert.equal(result.status, 0)
   assert.match(result.stdout, /PASS/)
+  const replay = result.stdout.match(/CLI options `([^`]+)`/)[1].split(' ')
+  assert.deepEqual(JSON.parse(compare(...replay, '--json').stdout), summary)
+  assert.doesNotMatch(result.stdout, /private-diff\.png/)
   assert.match(result.stdout, /\| 6 × 4 \| 21 \| 3 \| 0 \|/)
   const data = decodePNG(fs.readFileSync(local('private-diff.png'))).data
   assert.equal(new Set(Array.from({ length: 24 }, (_, i) => data[i * 4])).size, 1)

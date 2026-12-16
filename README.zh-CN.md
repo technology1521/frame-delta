@@ -66,6 +66,8 @@ node cli.cjs baseline.png actual.png --threshold 3 --max-changed 50 --diff outli
 
 报告按变化像素数排序，最多列出前 12 个区域。JSON 中的 `truncated: true` 表示列表有省略，汇总数字仍包含所有变化。
 
+要复现一次比较，把 Markdown 里的「命令行参数」粘贴到两个 PNG 路径后面。每组 `--ignore x,y,width,height` 都从图片左上角起算。JSON 里的 `ignore` 数组记录已采用的每个矩形，没有框时为空数组。`ignored` 单独记录忽略的像素总数，重叠处只算一次。
+
 | 输入限制 | 浏览器 | 命令行 |
 | --- | --- | --- |
 | 格式 | PNG、JPEG、WebP | 非隔行、8 位 RGB 或 RGBA PNG |

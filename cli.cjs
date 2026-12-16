@@ -109,9 +109,9 @@ function saveDiff(path, result) {
 
 function summarize(result, options) {
   const { width, height, compared, ignored, changed, ratio, truncated } = result
-  const { threshold, maxChanged } = options
+  const { threshold, maxChanged, ignore } = options
   const regions = result.regions.map(({ x, y, width, height, changed }) => ({ x, y, width, height, changed }))
-  return { width, height, threshold, maxChanged, compared, ignored, changed, ratio,
+  return { width, height, threshold, maxChanged, compared, ignored, ignore, changed, ratio,
     passed: changed <= maxChanged, regions, truncated }
 }
 
@@ -130,6 +130,9 @@ function report(summary, format) {
     '| --- | ---: | ---: | ---: | ---: | ---: | ---: |',
     '| ' + [width + ' × ' + height, compared, ignored, changed, percent, threshold, maxChanged].join(' | ') + ' |'
   ]
+  const args = ['--threshold ' + threshold, '--max-changed ' + maxChanged,
+    ...summary.ignore.map(box => '--ignore ' + [box.x, box.y, box.width, box.height].join(','))]
+  lines.push('', 'CLI options `' + args.join(' ') + '`')
   if (regions.length) {
     lines.push('', '| X | Y | Width | Height | Changed |', '| ---: | ---: | ---: | ---: | ---: |')
     for (const item of regions) {
