@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Frame Delta · Compare screenshots offline</title>
+<meta name="description" content="Compare two screenshots locally. Reveal pixel changes, ignore moving regions and export just the contours or a numerical report.">
+<link rel="icon" href="mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script src="delta.js" defer></script>
+<script src="sample.js" defer></script>
+<script src="words.js" defer></script>
+<script src="viewer.js" defer></script>
+<script src="app.js" defer></script>
+</head>
+<body>
+<svg id="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="0" height="0">
+ <symbol id="export" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+ <symbol id="mask" viewBox="0 0 24 24"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4M9 15l6-6m-6 2 2-2m2 6 2-2"/></symbol>
+ <symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+ <symbol id="lock" viewBox="0 0 24 24"><path d="M6 10h12v10H6zm2 0V7a4 4 0 1 1 8 0v3M12 14v2"/></symbol>
+ <symbol id="swapIcon" viewBox="0 0 24 24"><path d="M3 8h17l-4-4m5 12H4l4 4"/></symbol>
+</svg>
+<header>
+ <div class="brand"><img src="mark.svg" alt="" width="34" height="34"><h1>Frame Delta</h1></div>
+ <div class="private"><svg><use href="#lock"/></svg><span data-t="local"></span></div>
+ <button id="lang"></button>
+ <a href="https://github.com/technology1521/frame-delta">GitHub ↗</a>
+</header>
+<main>
+ <section class="work" aria-label="Image comparison">
+  <div class="inputs">
+   <button id="a" data-input="0"><b>A</b><span><small data-t="before"></small><strong id="nameA"></strong></span><svg><use href="#plus"/></svg></button>
+   <button id="swap" data-label="swap"><svg><use href="#swapIcon"/></svg></button>
+   <button id="b" data-input="1"><b>B</b><span><small data-t="after"></small><strong id="nameB"></strong></span><svg><use href="#plus"/></svg></button>
+   <input id="picker" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden>
+  </div>
+  <div class="helper">
+    <span id="helper"></span>
+    <button id="sample" data-t="sample"></button>
+  </div>
+  <div id="error" role="alert" hidden></div>
+  <div class="studio">
+   <div class="bar">
+    <div id="modes" role="group" data-label="modes">
+     <button data-mode="overlay" data-t="overlay"></button>
+     <button data-mode="split" data-t="split"></button>
+     <button data-mode="outline" data-t="outline"></button>
+     <button data-mode="a" data-t="before"></button>
+     <button data-mode="b" data-t="after"></button>
+    </div>
+    <div class="zoom">
+     <button id="minus" data-label="less">−</button>
+     <button id="fit" data-label="fit"></button>
+     <button id="plusZoom" data-label="more">+</button>
+    </div>
+   </div>
+   <div id="viewport" tabindex="0" data-label="viewport">
+    <div id="surface">
+     <canvas id="screen" role="img" data-label="canvas"></canvas>
+     <svg id="guides" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
+    </div>
+    <div id="empty" hidden><p id="reason"></p><button id="openPair" data-t="pair"></button></div>
+   </div>
+   <div class="bar foot">
+    <button id="draw" aria-pressed="false"><svg><use href="#mask"/></svg><span data-t="draw"></span></button>
+    <span id="dimensions"></span>
+    <label id="seam" hidden><span data-t="divider"></span><input id="divider" type="range" min="0" max="100" value="50"></label>
+    <span id="cursor"></span>
+   </div>
+  </div>
+  <div id="hint" role="status"></div>
+  <details id="manual">
+   <summary data-t="manual"></summary>
+   <div id="coords">
+    <label>X<input type="number" id="x" min="0" value="0"></label>
+    <label>Y<input type="number" id="y" min="0" value="0"></label>
+    <label data-label="width"><span data-t="width"></span><input type="number" id="w" min="1" value="32"></label>
+    <label data-label="height"><span data-t="height"></span><input type="number" id="h" min="1" value="32"></label>
+    <button id="add" data-t="add"></button>
+   </div>
+   <div id="coordError" role="alert"></div>
+  </details>
+  <div id="masks"></div>
+ </section>
+ <aside>
+  <div id="stats" aria-live="polite">
+   <div class="eyebrow"><span class="spark"></span><span data-t="changed"></span></div>
+   <output id="ratio">—</output>
+   <p id="numerator"></p>
+   <div id="meter" aria-hidden="true"><i></i></div>
+   <p id="excluded"></p>
+  </div>
+  <div class="threshold">
+   <label for="threshold"><span data-t="threshold"></span><output id="thresholdValue">0</output></label>
+   <input id="threshold" type="range" value="0" min="0" max="255">
+   <p data-t="formula"></p>
+  </div>
+  <section class="regions">
+   <div class="label"><h2 data-t="regions"></h2><output id="regionCount"></output></div>
+   <div id="regions"></div>
+   <p id="more" hidden data-t="extra"></p>
+  </section>
+  <div class="share">
+   <button id="png"><svg><use href="#export"/></svg><span data-t="png"></span></button>
+   <div class="reports"><button id="md">Markdown ↓</button><button id="json">JSON ↓</button></div>
+   <p data-t="privacy"></p>
+  </div>
+ </aside>
+</main>
+<footer><span data-t="footer"></span><a href="https://github.com/technology1521/frame-delta#readme" data-t="help"></a></footer>
+<noscript>Frame Delta needs JavaScript. 请启用 JavaScript 后重新打开。</noscript>
+</body>
+</html>
