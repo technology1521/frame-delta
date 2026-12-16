@@ -2,7 +2,25 @@
 
 [Open the demo](https://technology1521.github.io/frame-delta/#en) · [Download the offline HTML](https://github.com/technology1521/frame-delta/releases/latest/download/frame-delta.html) · [Source and CLI (ZIP)](https://github.com/technology1521/frame-delta/archive/refs/heads/main.zip) · [简体中文](README.zh-CN.md)
 
-Compare two screenshots locally. Find a moved button, ignore a ticking clock and export the remaining changes as a Markdown table, JSON or a two-color outline. Use the same comparison engine in CI to fail a check when too many pixels change.
+Find a tiny UI change in two screenshots. Compare pixels locally, ignore a live clock, and share a **before/after GIF** or a **two-color outline**. The same engine can check a pull request against a pixel budget.
+
+### The ferry is late. Which pier should you go to?
+
+[![The sailing time, weather, status and pier number change on a ferry ticket](docs/ferry.gif)](docs/ferry.gif)
+
+[Before PNG](examples/ferry-before.png) · [After PNG](examples/ferry-after.png) · [Try both in the browser](https://technology1521.github.io/frame-delta/#en)
+
+Pier **03 → 04** accounts for only **246 of 320,000 pixels**. Drag both PNGs into Frame Delta, pick region **4**, then **Review A/B GIF**. Check the two stills and nearby content. Play the loop if you like, then download it.
+
+To reproduce the crop with Node.js 20+ from the source folder, run
+
+```sh
+node cli.cjs examples/ferry-before.png examples/ferry-after.png --gif pier.gif --gif-region 4 --gif-delay 1200 --max-changed 20838
+```
+
+Omit `--gif-region 4` to include the whole image. Region numbers follow the report, starting at 1. Crops include nearby pixels for context and may show other changes too. `--gif-delay` accepts 500–5000 ms per frame in steps of 10. The default is 1200 ms.
+
+**Review both frames before sharing.** GIFs include screenshot content, even for changes below the threshold. Ignored areas are blacked out in both frames. The longest side is capped at 1,600 px. With up to 256 colors per frame, small differences can disappear. The original PNGs differ at 20,838 pixels. Decoding the [example GIF](docs/ferry.gif) yields 20,785. Use JSON or Markdown for the original counts.
 
 [![Frame Delta highlights changes on a ferry boarding pass and lists the affected regions](docs/preview.png)](https://technology1521.github.io/frame-delta/#en)
 
@@ -78,6 +96,6 @@ The CLI rejects animated, indexed, grayscale, 16-bit and color-key transparent P
 
 **Before sharing** · Frame Delta processes images locally. The viewer can show filenames and original pixels. JSON and Markdown reports contain counts, settings and coordinates without source images or filenames. A two-color outline can still reveal shapes and readable text. Review the output before posting it.
 
-Run the engine, PNG and CLI tests with `node --test tests/delta.test.cjs tests/png.test.cjs tests/cli.test.cjs`.
+Run the engine, PNG, GIF and CLI tests with `node --test tests/delta.test.cjs tests/png.test.cjs tests/cli.test.cjs tests/flip.test.cjs tests/gif.test.cjs`.
 
 [MIT License](LICENSE)

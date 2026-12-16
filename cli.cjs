@@ -13,11 +13,16 @@ const help = [
   '  --json              Print JSON to stdout',
   '  --markdown          Print Markdown to stdout instead of JSON',
   '  --diff file.png     Save an outline-only PNG in a new file',
+  '  --gif file.gif      Save a two-frame before/after GIF in a new file',
+  '  --gif-region N      Use region N in report order (1-based, default full image)',
+  '  --gif-delay MS      Time per frame, 500–5000 ms in steps of 10 (default 1200)',
   '  --help              Show this help',
   '',
   'Supply two same-size, non-interlaced, 8-bit RGB or RGBA PNG files.',
   'Each input is limited to 64 MiB, 32768 per side and 16777216 pixels.',
   'Reports contain no filenames or input pixels. Outlines may reveal shapes.',
+  'GIFs show screenshot content. Ignored boxes are covered in both frames.',
+  'Review both frames before sharing. Region and delay options require --gif.',
   'Exit 0 within budget, 1 above budget, 2 invalid input or output failure.'
 ].join('\n')
 
@@ -31,7 +36,7 @@ function number(value, max, flag) {
 }
 
 function parse(argv) {
-  const options = { threshold: 0, ignore: [], maxChanged: 0, format: 'text', inputs: [] }
+  const options = { threshold: 0, ignore: [], maxChanged: 0, format: 'text', inputs: [], region: 0, delay: 1200 }
   const seen = new Set()
   let positional = false
   for (let i = 0; i < argv.length; i++) {
@@ -46,7 +51,8 @@ function parse(argv) {
       options.format = flag.slice(2)
       continue
     }
-    check(['--threshold', '--ignore', '--max-changed', '--diff'].includes(flag), 'Unknown option. Try --help.')
+    check(['--threshold', '--ignore', '--max-changed', '--diff', '--gif', '--gif-region', '--gif-delay'].includes(flag),
+      'Unknown option. Try --help.')
     check(flag === '--ignore' || !seen.has(flag), 'Duplicate option')
     seen.add(flag)
     const value = argv[++i]
@@ -57,6 +63,19 @@ function parse(argv) {
       case '--diff':
         check(/\.png$/i.test(value), '--diff requires a new .png file')
         options.diff = value
+        break
+      case '--gif':
+        check(/\.gif$/i.test(value), '--gif requires a new .gif file')
+        options.gif = value
+        break
+      case '--gif-region':
+        check(/^\d{1,10}$/.test(value) && Number(value) > 0, '--gif-region must be a positive integer starting at 1')
+        options.region = Number(value)
+        break
+      case '--gif-delay':
+        check(/^\d{1,10}$/.test(value) && Number(value) >= 500 && Number(value) <= 5000 && Number(value) % 10 === 0,
+          '--gif-delay must be 500 to 5000 milliseconds in steps of 10')
+        options.delay = Number(value)
         break
       case '--ignore': {
         check(options.ignore.length < 128, 'At most 128 ignore rectangles are allowed')
@@ -70,6 +89,7 @@ function parse(argv) {
     }
   }
   check(options.inputs.length === 2, 'Expected two PNG files. Try --help.')
+  check(options.gif || !(seen.has('--gif-region') || seen.has('--gif-delay')), '--gif-region and --gif-delay require --gif')
   return options
 }
 
@@ -98,12 +118,37 @@ function load(path, side) {
   }
 }
 
-function saveDiff(path, result) {
-  const bytes = encodeDiff(result)
+function saveOutputs(before, after, result, options) {
+  const { diff, gif, ignore, region, delay } = options
+  const files = []
+  if (diff) files.push({ path: diff, type: 'difference PNG', encode: () => encodeDiff(result) })
+  if (gif) files.push({ path: gif, type: 'GIF',
+    encode: () => require('./flip.js').render(before, after, result, { ignore, region, delay }) })
+  // Reserve every requested path exclusively before writing any image bytes.
+  let target
   try {
-    fs.writeFileSync(path, bytes, { flag: 'wx', mode: 0o600 })
+    for (target of files) {
+      target.fd = fs.openSync(target.path, 'wx', 0o600)
+      target.created = fs.fstatSync(target.fd, { bigint: true })
+    }
+    for (target of files) fs.writeFileSync(target.fd, target.encode())
+    for (target of files) {
+      fs.closeSync(target.fd)
+      target.fd = undefined
+    }
   } catch (error) {
-    throw new UsageError(error.code === 'EEXIST' ? 'Output already exists. Choose a new file.' : 'Cannot write difference PNG')
+    for (const file of files) {
+      if (file.fd !== undefined) {
+        try { fs.closeSync(file.fd) } catch {}
+      }
+      if (!file.created) continue
+      // A different process may have replaced this path while we encoded.
+      try {
+        const stat = fs.lstatSync(file.path, { bigint: true })
+        if (stat.dev === file.created.dev && stat.ino === file.created.ino) fs.unlinkSync(file.path)
+      } catch {}
+    }
+    throw new UsageError(error.code === 'EEXIST' ? 'Output already exists. Choose a new file.' : 'Cannot write ' + target.type)
   }
 }
 
@@ -157,9 +202,14 @@ function run(argv) {
   }
   const result = require('./delta.js').compare(before, after, { threshold: options.threshold, ignore: options.ignore })
   check(result.compared > 0, 'At least one pixel must remain outside the ignored area')
+  if (options.region) {
+    check(result.regions.length, '--gif-region requires a changed region in the report')
+    check(options.region <= result.regions.length, '--gif-region must be between 1 and ' + result.regions.length)
+  }
   const summary = summarize(result, options)
   const output = report(summary, options.format)
-  if (options.diff) saveDiff(options.diff, result)
+  if (options.diff || options.gif) saveOutputs(before, after, result, options)
+  if (options.gif) console.error('Frame Delta: GIF contains screenshot content. Review both frames before sharing.')
   console.log(output)
   return summary.passed ? 0 : 1
 }

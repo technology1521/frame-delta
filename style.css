@@ -182,3 +182,43 @@ footer a{color:var(--sea);flex-shrink:0}
  header{gap:7px}
  h1{font-size:19px}
 }
+#exportGif{width:100%;border-color:#48746f;color:var(--sea);margin-top:10px;padding:10px}
+#gifDialog{color:var(--ink);background:var(--field);width:min(980px,95vw);max-width:95vw;max-height:92vh;max-height:92dvh;border:1px solid #50656b;border-radius:16px;padding:clamp(14px,2.3vw,26px);overscroll-behavior:contain;scrollbar-color:#51646a #17262c}
+#gifDialog::backdrop{background:#050e13da}
+.gifHead,.gifActions{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#gifTitle{font-size:clamp(20px,3vw,26px);line-height:1.15;font-weight:700}
+#gifClose{color:var(--dim);font-size:26px;line-height:24px;padding:6px 10px}
+#gifNotice{color:#f7d7ba;margin:6px 0 16px;text-wrap:pretty}
+.gifSettings{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px}
+.gifSettings label{display:grid;min-width:0;gap:5px;font-size:14px;color:var(--dim)}
+.gifSettings select{font:600 15px var(--ui);color:var(--ink);background:var(--main);border:1px solid #50656b;border-radius:7px;padding:9px;min-width:0;width:100%;cursor:pointer}
+.gifSettings select:focus-visible{outline:3px solid var(--sea);outline-offset:2px}
+#gifStills{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:16px 0 0}
+#gifStills figure{background:#091419;border:1px solid var(--line);margin:0;min-width:0;border-radius:10px;overflow:hidden}
+#gifStills figcaption{padding:8px 12px;color:var(--sea);background:var(--main);font-size:14px;font-weight:600}
+#gifStills figure+figure figcaption{color:var(--acid)}
+#gifStills b{font:700 15px var(--mono);margin-right:5px}
+#gifStills canvas,#gifMotion{display:block;max-width:100%;height:auto;max-height:42vh;object-fit:contain;margin:auto}
+#gifMotion{margin-top:16px;max-height:48vh;border-radius:8px}
+#gifSummary{font:13px/1.6 var(--mono);color:var(--sea);margin:12px 0 4px}
+#gifCaution{color:var(--dim);font-size:14px;text-wrap:pretty}
+#gifError{color:#ffc3a7}
+.gifActions{margin-top:16px;flex-wrap:wrap}
+.gifActions button{padding:10px 15px;min-height:44px}
+#gifPlay{border-color:#586d73}
+#gifDownload{background:var(--acid);color:#182822;display:flex;justify-content:center;align-items:center;gap:8px}
+#gifDownload:hover:not(:disabled){background:#ecf9a0}
+@media(max-width:620px){
+ #gifStills{grid-template-columns:1fr;gap:9px;margin-top:12px}
+ #gifStills canvas{max-height:25vh}
+ #gifStills figcaption{padding:5px 9px;font-size:13px}
+ .gifSettings{gap:8px}
+ .gifSettings select{font-size:14px;padding:8px 3px}
+ .gifActions button{padding:9px 6px;flex:auto;font-size:14px}
+ #gifDialog p{font-size:13px}
+ #gifNotice{margin:4px 0 10px}
+}
+@media(max-width:380px){
+ .gifSettings select{font-size:13px}
+ .gifActions{gap:7px}
+}

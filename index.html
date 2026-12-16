@@ -6,10 +6,12 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Frame Delta · Compare screenshots offline</title>
-<meta name="description" content="Compare two screenshots locally. Reveal pixel changes, ignore moving regions and export just the contours or a numerical report.">
+<meta name="description" content="Compare two screenshots locally. Find pixel changes, hide moving regions and export a before/after GIF, a two-color outline or a numerical report.">
 <link rel="icon" href="mark.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 <script src="delta.js" defer></script>
+<script src="gif.js" defer></script>
+<script src="flip.js" defer></script>
 <script src="sample.js" defer></script>
 <script src="words.js" defer></script>
 <script src="viewer.js" defer></script>
@@ -105,11 +107,37 @@
   </section>
   <div class="share">
    <button id="png"><svg><use href="#export"/></svg><span data-t="png"></span></button>
+   <button id="exportGif" aria-haspopup="dialog" data-t="exportGif"></button>
    <div class="reports"><button id="md">Markdown ↓</button><button id="json">JSON ↓</button></div>
    <p data-t="privacy"></p>
   </div>
  </aside>
 </main>
+<dialog id="gifDialog" aria-labelledby="gifTitle" aria-describedby="gifNotice">
+ <div class="gifHead">
+  <h2 id="gifTitle" data-t="gifTitle"></h2>
+  <button id="gifClose" data-label="close">×</button>
+ </div>
+ <p id="gifNotice" data-t="gifNotice"></p>
+ <div class="gifSettings">
+  <label><span data-t="gifArea"></span><select id="gifRegion" autofocus></select></label>
+  <label><span data-t="gifTime"></span><select id="gifDelay">
+   <option value="800">800 ms</option><option value="1200" selected>1200 ms</option><option value="2000">2000 ms</option>
+  </select></label>
+ </div>
+ <div id="gifStills">
+  <figure><figcaption><b>A</b> <span data-t="before"></span></figcaption><canvas id="gifBefore" role="img" data-label="before"></canvas></figure>
+  <figure><figcaption><b>B</b> <span data-t="after"></span></figcaption><canvas id="gifAfter" role="img" data-label="after"></canvas></figure>
+ </div>
+ <img id="gifMotion" data-label="gifTitle" alt="" hidden>
+ <p id="gifSummary" role="status"></p>
+ <p id="gifCaution" data-t="gifCaution"></p>
+ <p id="gifError" role="alert" hidden></p>
+ <div class="gifActions">
+  <button id="gifPlay" aria-pressed="false" data-t="play"></button>
+  <button id="gifDownload"><svg><use href="#export"/></svg><span data-t="saveGif"></span></button>
+ </div>
+</dialog>
 <footer><span data-t="footer"></span><a href="https://github.com/technology1521/frame-delta#readme" data-t="help"></a></footer>
 <noscript>Frame Delta needs JavaScript. 请启用 JavaScript 后重新打开。</noscript>
 </body>

@@ -2,7 +2,25 @@
 
 [在线试用](https://technology1521.github.io/frame-delta/#zh) · [下载单文件离线版](https://github.com/technology1521/frame-delta/releases/latest/download/frame-delta.html) · [源码和命令行工具（ZIP）](https://github.com/technology1521/frame-delta/archive/refs/heads/main.zip) · [English](README.md)
 
-在本机对比两张截图，找出移位的按钮，排除一直在跳动的时钟。你可以把结果导出成 Markdown 表格、JSON 或双色轮廓图，也可以在持续集成中使用同一套算法，让像素变化超过指定数量的检查自动失败。
+在本机找出两张截图里的细小变化，框选忽略走动的时钟，再导出**前后对比 GIF** 或**双色轮廓图**。命令行可以用同一套算法检查一次代码改动影响了多少像素。
+
+### 船晚点了，你该去哪个码头？
+
+[![渡轮的时间、天气、状态和码头编号在两帧之间切换](docs/ferry.gif)](docs/ferry.gif)
+
+[下载原图](examples/ferry-before.png) · [下载新图](examples/ferry-after.png) · [用浏览器试一试](https://technology1521.github.io/frame-delta/#zh)
+
+码头从 **03 变为 04**，在 32 万个像素里只改了 **246 个**。把两张 PNG 一起拖进工具，点第 **4** 个变化区域，再点「预览对比 GIF」。两帧会并排显示，检查周围的内容后，可以播放或下载动图。
+
+解压源码后，也可以用 Node.js 20 或更高版本运行下面的命令，截取同一区域。
+
+```sh
+node cli.cjs examples/ferry-before.png examples/ferry-after.png --gif pier.gif --gif-region 4 --gif-delay 1200 --max-changed 20838
+```
+
+省略 `--gif-region 4` 即可导出全图。区域按报告顺序从 1 编号，局部截图保留一圈上下文，可能带入其他变化。`--gif-delay` 设置每帧时长，范围为 500 到 5000 毫秒，以 10 毫秒为单位，默认 1200 毫秒。
+
+**分享前请检查两帧。** GIF 会显示真实截图，包括色差低于阈值的细节。忽略框会在两帧中盖上黑色。动图长边最多 1600 像素，每帧最多 256 色，细微差异可能消失。原始 PNG 有 20,838 个像素变化，[示例 GIF](docs/ferry.gif) 解码后只剩 20,785 个。精确数字请查看原图的 JSON 或 Markdown 报告。
 
 [![Frame Delta 用橙色标出船票上的变化，右侧按变化像素数列出区域](docs/preview-zh.png)](https://technology1521.github.io/frame-delta/#zh)
 
@@ -78,6 +96,6 @@ node cli.cjs baseline.png actual.png --threshold 3 --max-changed 50 --diff outli
 
 **分享前请检查内容。** Frame Delta 在本机处理图片。查看器可能显示原图和文件名。JSON 和 Markdown 报告记录统计、设置和坐标，不含原图或文件名。双色轮廓仍有可能暴露图形或可辨认的文字。
 
-运行 `node --test tests/delta.test.cjs tests/png.test.cjs tests/cli.test.cjs` 可检查对比算法、PNG 读写和命令行工具。
+运行 `node --test tests/delta.test.cjs tests/png.test.cjs tests/cli.test.cjs tests/flip.test.cjs tests/gif.test.cjs` 可检查对比算法、PNG 读写、GIF 导出和命令行工具。
 
 [MIT 许可证](LICENSE)

@@ -76,7 +76,7 @@
     $('swap').disabled=missing||pending
     $('reason').textContent=missing?t('choose'):t('mismatch')+' '+images.map(dims).join(' / ')
     const disabled=!result||pending
-    for(const item of [...modes,...['threshold','add','draw','fit','png','md','json'].map($)])item.disabled=disabled
+    for(const item of [...modes,...['threshold','add','draw','fit','png','md','json','exportGif'].map($)])item.disabled=disabled
     if(!result)$('minus').disabled=$('plusZoom').disabled=true
     $('manual').hidden=disabled
     $('thresholdValue').textContent=threshold()
@@ -124,6 +124,7 @@
   }
   function compare(reset=false,computed=null){
     clearTimeout(timer)
+    timer=undefined
     coordError()
     const [a,b]=images
     result=a&&b&&a.width===b.width&&a.height===b.height ?
@@ -231,6 +232,7 @@
   window.addEventListener('dragover',e=>{
     if(!e.dataTransfer.types.includes('Files'))return
     e.preventDefault()
+    if(dialog.open)return
     clearDrop()
     dropTarget(e).classList.add('over')
   })
@@ -238,6 +240,7 @@
   window.addEventListener('drop',e=>{
     e.preventDefault()
     clearDrop()
+    if(dialog.open)return
     const slot=dropTarget(e).dataset.input
     open([...e.dataTransfer.files],slot===undefined?(!demo&&images[0]?1:0):Number(slot))
   })
@@ -256,7 +259,7 @@
     guide()
   }
   window.addEventListener('keydown',e=>{
-    if(e.key==='Escape'){viewer.setDrawing(false);guide()}
+    if(!dialog.open&&e.key==='Escape'){viewer.setDrawing(false);guide()}
   })
   $('add').onclick=()=>addBox({x:$('x').valueAsNumber,y:$('y').valueAsNumber,
     width:$('w').valueAsNumber,height:$('h').valueAsNumber})
@@ -273,6 +276,85 @@
     a.click()
     setTimeout(()=>URL.revokeObjectURL(a.href),30000)
   }
+  const dialog=$('gifDialog'), motion=$('gifMotion')
+  let draft=null, gifBlob=null, motionURL=''
+  function stopMotion(){
+    motion.hidden=true
+    motion.removeAttribute('src')
+    if(motionURL)URL.revokeObjectURL(motionURL)
+    motionURL=''
+    $('gifStills').hidden=false
+    $('gifPlay').textContent=t('play')
+    $('gifPlay').setAttribute('aria-pressed','false')
+  }
+  function releaseFrames(){
+    stopMotion()
+    draft=gifBlob=null
+    for(const canvas of [$('gifBefore'),$('gifAfter')])canvas.width=canvas.height=0
+    $('gifSummary').textContent=''
+    $('gifError').hidden=true
+  }
+  function showGifError(){
+    releaseFrames()
+    $('gifError').hidden=false
+    $('gifError').textContent=t('writeError')
+    $('gifPlay').disabled=$('gifDownload').disabled=true
+  }
+  function reviewFrames(){
+    releaseFrames()
+    try{
+      draft=FrameFlip.prepare(...images,result,{ignore:ignored,region:Number($('gifRegion').value)})
+      const {width,height,frames,covered,box}=draft
+      for(const [i,canvas] of [$('gifBefore'),$('gifAfter')].entries()){
+        canvas.width=width
+        canvas.height=height
+        canvas.getContext('2d').putImageData(new ImageData(frames[i],width,height),0,0)
+      }
+      $('gifSummary').textContent='X '+box.x+'  Y '+box.y+'  ·  '+dims(box)+
+        (width===box.width&&height===box.height?'':' → '+dims(draft))+'  ·  '+fmt(covered)+' '+t('covered')
+      $('gifPlay').disabled=$('gifDownload').disabled=false
+    }catch{showGifError()}
+  }
+  function gif(){
+    if(!gifBlob)gifBlob=new Blob([FrameFlip.encode(draft,Number($('gifDelay').value))],{type:'image/gif'})
+    return gifBlob
+  }
+  $('exportGif').onclick=()=>{
+    if(!result||pending||dialog.open)return
+    if(timer!==undefined)compare()
+    const index=viewer.selected
+    viewer.setDrawing(false)
+    guide()
+    const select=$('gifRegion')
+    select.replaceChildren(new Option(t('whole')+' · '+dims(result),'0'))
+    result.regions.forEach((box,i)=>select.add(new Option(t('area')+' '+(i+1)+' · '+dims(box),String(i+1))))
+    select.value=String(index>=0&&index<result.regions.length?index+1:0)
+    reviewFrames()
+    dialog.showModal()
+    dialog.scrollTop=0
+  }
+  $('gifClose').onclick=()=>dialog.close()
+  dialog.onclose=()=>{if(!dialog.open)releaseFrames()}
+  $('gifRegion').onchange=reviewFrames
+  $('gifDelay').onchange=()=>{stopMotion();gifBlob=null}
+  $('gifPlay').onclick=()=>{
+    if(motionURL)return stopMotion()
+    if(!draft)return
+    try{
+      motionURL=URL.createObjectURL(gif())
+      motion.src=motionURL
+      $('gifStills').hidden=true
+      motion.hidden=false
+      $('gifPlay').textContent=t('stop')
+      $('gifPlay').setAttribute('aria-pressed','true')
+    }catch{showGifError()}
+  }
+  motion.onerror=()=>{if(motionURL)showGifError()}
+  $('gifDownload').onclick=()=>{
+    if(!draft)return
+    try{save('gif',gif())}catch{showGifError()}
+  }
+  document.addEventListener('visibilitychange',()=>{if(document.hidden&&motionURL)stopMotion()})
   function snapshot(){
     const {width,height,changed,compared,ratio,regions,truncated}=result
     const ignore=ignored.map(({x,y,width,height})=>({x,y,width,height}))
